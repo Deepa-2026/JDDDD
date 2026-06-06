@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Environment Explorer - 3D Interactive Lab</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v4 CDN -->
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+
+  <!-- React 18 & ReactDOM CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+  <!-- Babel for Live JSX Interpretation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style type="text/css">
+    body {
+      background-color: #060913;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Simple custom scrollbar */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="selection:bg-amber-500 selection:text-slate-900">
+
+  <div id="root"></div>
+
+  <!-- React Application Source -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- INTEGRATED COMPREHENSIVE DATA PRESETS ---
+    const ENVIRONMENT_FACTORS = [
+      {
+        id: 'corporate_culture',
+        name: 'Corporate Culture',
+        type: 'internal',
+        shortDesc: 'The shared values, ethics, and behavioral norms of the organization.',
+        fullDesc: 'Corporate culture is the internal personality of the company. It dictates how employees interact, make decisions, and align themselves with the firm’s core mission.',
+        keyPoints: [
+          'Sets boundaries for acceptable behavior and ethical standards.',
+          'Highly correlates with employee engagement and productivity.',
+          'Acts as a strong recruiting and retention mechanism for top talent.',
+          'Can be a barrier to change if too rigid during structural transformations.'
+        ],
+        realWorldExample: {
+          company: 'Netflix',
+          description: 'Netflix emphasizes a culture of "Freedom and Responsibility." By giving high performers immense freedom and expecting ultimate responsibility, they fostered self-motivated teams.'
+        },
+        scenario: {
+          id: 'culture_pulse',
+          title: 'Managing Organizational Shift',
+          situation: 'Your company needs to transition from conservative brick-and-mortar operations to a fully digital-first mindset. Employees are anxious and resistant.',
+          choices: [
+            {
+              text: 'Enforce new digital protocols immediately with top-down mandates.',
+              effect: { stability: -15, internalStrength: -10, microRelationship: 0, macroReady: +5 },
+              explanation: 'While this forces short-term adoption, it damages trust and weakens your internal cultural foundation.'
+            },
+            {
+              text: 'Launch cross-department hackathons and upskilling academies, rewarding digital trial runs.',
+              effect: { stability: +10, internalStrength: +20, microRelationship: +5, macroReady: +15 },
+              explanation: 'This fosters psychological safety and excitement, building internal strength and alignment.'
+            },
+            {
+              text: 'Hire outside digital consultants to run operations in parallel, leaving current staff unchanged.',
+              effect: { stability: +5, internalStrength: -5, microRelationship: 0, macroReady: +10 },
+              explanation: 'This bridges the technological gap but creates an internal "us vs. them" divide.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'employees',
+        name: 'Human Resources',
+        type: 'internal',
+        shortDesc: 'The collective skills, talent, experience, and morale of the workforce.',
+        fullDesc: 'Your employees represent the brainpower and execution engine of the business. Human resource factors include recruitment, training, worker motivation, and morale.',
+        keyPoints: [
+          'Directly impacts product/service quality and customer satisfaction.',
+          'Labor costs represent a major dynamic internal expense.',
+          'Continuous training prevents skill obsolescence in changing markets.'
+        ],
+        realWorldExample: {
+          company: 'Costco Wholesale',
+          description: 'Costco pays average hourly wages far above the retail industry standard. This strategic investment results in extremely low employee turnover and industry-best sales per sq ft.'
+        },
+        scenario: {
+          id: 'employee_burnout',
+          title: 'The Morale Crises',
+          situation: 'A sudden rush of product orders has caused teams to work overtime for six consecutive weeks. Staff turnover is climbing.',
+          choices: [
+            {
+              text: 'Offer high overtime cash bonuses and hire temp support.',
+              effect: { stability: +15, internalStrength: +10, microRelationship: +10, macroReady: 0 },
+              explanation: 'This quickly patches the shipment bottleneck and compensates workers, restoring basic stability.'
+            },
+            {
+              text: 'Decline new incoming customer contracts temporarily to prioritize training and safety.',
+              effect: { stability: -5, internalStrength: +25, microRelationship: -15, macroReady: 0 },
+              explanation: 'This places massive priority on employee wellness, though it slightly strains customer relationships.'
+            },
+            {
+              text: 'Remind staff of their contract obligations and push quotas harder.',
+              effect: { stability: -25, internalStrength: -20, microRelationship: +5, macroReady: -5 },
+              explanation: 'This completely ignores human resource signals, risking long-term workforce attrition.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'financial_assets',
+        name: 'Financial Capital',
+        type: 'internal',
+        shortDesc: 'Liquidity, cash reserves, debt capacity, and overall financial health.',
+        fullDesc: 'Financial assets represent the runway and resources available to run, scale, and insulate your business.',
+        keyPoints: [
+          'Enables rapid expansion and funding of capital-intensive projects.',
+          'High cash reserves provide resistance to macroeconomic recessions.'
+        ],
+        realWorldExample: {
+          company: 'Apple Inc.',
+          description: 'With over $150 billion in cash reserves at peak, Apple’s massive treasury allows them to acquire niche technology startups and weather global recessions easily.'
+        },
+        scenario: {
+          id: 'capital_crunch',
+          title: 'The R&D Funding Debate',
+          situation: 'A disruptive technology is starting to gain traction. R&D requests $5M from your limited tactical cash reserves to develop a response.',
+          choices: [
+            {
+              text: 'Fully fund the requested budget by draining cash reserves.',
+              effect: { stability: -10, internalStrength: +10, microRelationship: -10, macroReady: +25 },
+              explanation: 'You maximize technological preparedness, but leave the business vulnerable to sudden cash crises.'
+            },
+            {
+              text: 'Raise the $5M via corporate debt, preserving cash assets.',
+              effect: { stability: +5, internalStrength: +15, microRelationship: 0, macroReady: +20 },
+              explanation: 'Your liquidity remains safe, though servicing this debt will be costlier if interest rates rise.'
+            },
+            {
+              text: 'Reject the funding and wait to see if the competitor trend fades.',
+              effect: { stability: +10, internalStrength: -15, microRelationship: -10, macroReady: -25 },
+              explanation: 'You conserve capital, but fall far behind on external technological adaptation.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'machinery_rd',
+        name: 'Assets & Infrastructure',
+        type: 'internal',
+        shortDesc: 'Proprietary technology, machinery, software, and physical production assets.',
+        fullDesc: 'Physical assets shaped through smart automation, workspaces, server grids, and patents drive scale and lower unit costs.',
+        keyPoints: [
+          'Determines the speed, quality, and scale capabilities of production.',
+          'Patents and proprietary IP construct high competitive barriers to entry.'
+        ],
+        realWorldExample: {
+          company: 'Tesla, Inc.',
+          description: 'Tesla designed automated "Gigafactories" to treat the factory itself of a vehicle as a product, decreasing parts and cycle times.'
+        },
+        scenario: {
+          id: 'equipment_upgrade',
+          title: 'The Carbon Footprint Redesign',
+          situation: 'Your primary factory is functional but outdated, releasing heavy carbon emissions. A new environmental micro-tax is being drafted.',
+          choices: [
+            {
+              text: 'Gradually replace machinery over 3 years out of seasonal operational profits.',
+              effect: { stability: +15, internalStrength: +10, microRelationship: +5, macroReady: +15 },
+              explanation: 'An economical compromise that builds infrastructure and offsets carbon regulatory liabilities.'
+            },
+            {
+              text: 'Ignore upgrading until environmental laws are officially active.',
+              effect: { stability: -15, internalStrength: -15, microRelationship: -5, macroReady: -20 },
+              explanation: 'This leaves physical assets vulnerable to high non-compliance fines and brand damage.'
+            },
+            {
+              text: 'Install ultra-green solar panels and custom scrubbers immediately.',
+              effect: { stability: -5, internalStrength: +15, microRelationship: +20, macroReady: +20 },
+              explanation: 'A bold, capital-intensive move that enhances brand trust among customers.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'customers',
+        name: 'Customers',
+        type: 'micro',
+        shortDesc: 'The target purchasers of products or services holding varying buyer power.',
+        fullDesc: 'Customers are the lifeblood of any business. The micro-environment requires managing relationships, understanding segments, and responding to feedback.',
+        keyPoints: [
+          'Customer preferences change rapidly in response to social trends.',
+          'High client concentration (few large customers) increases business risk.'
+        ],
+        realWorldExample: {
+          company: 'Blockbuster vs. Netflix',
+          description: 'Blockbuster ignored the customer pain of late fees. Netflix eliminated late fees completely and structured its subscription service around customer convenience.'
+        },
+        scenario: {
+          id: 'customer_demands',
+          title: 'The Ingredient Backlash',
+          situation: 'A fast-growing cohort of conscious customers demands that your beverage brand eliminate artificial sweeteners, increasing costs by 18%.',
+          choices: [
+            {
+              text: 'Reformulate the drinks with organic honey and raise MSRP slightly.',
+              effect: { stability: +5, internalStrength: +5, microRelationship: +25, macroReady: +10 },
+              explanation: 'This elevates customer brand loyalty, increases quality, and aligns with wider societal health trends.'
+            },
+            {
+              text: 'Maintain the current recipe but launch a "Classic Taste" ad campaign.',
+              effect: { stability: +10, internalStrength: +5, microRelationship: -10, macroReady: -5 },
+              explanation: 'You defend cost structures but alienate the organic wave, losing market share to competitors.'
+            },
+            {
+              text: 'Keep the recipe but offer a 20% discount on bulk orders.',
+              effect: { stability: -10, internalStrength: -10, microRelationship: -5, macroReady: 0 },
+              explanation: 'Draining profit margins without addressing the core customer lifestyle shift is a weak, temporary fix.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'competitors',
+        name: 'Competitors',
+        type: 'micro',
+        shortDesc: 'Direct and indirect market rivals competing for similar customer segments.',
+        fullDesc: 'Direct rivals (matching products) and indirect threats (substitute industries) require continuous strategic sensing to prevent competitive displacement.',
+        keyPoints: [
+          'Rivalry intensity dictates market pricing power and profitability thresholds.',
+          'Monitoring competitors prevents strategic surprise during software/service rollouts.'
+        ],
+        realWorldExample: {
+          company: 'Samsung Electronics',
+          description: 'Samsung closely monitors Apple’s hardware trends, rapidly developing big-screen phones to capture Android volume.'
+        },
+        scenario: {
+          id: 'competitor_clash',
+          title: 'Price War Ensuing',
+          situation: 'An aggressive new venture-backed competitor enters your key city region, offering your core $50/month service for $15/month.',
+          choices: [
+            {
+              text: 'Engage in a direct price match of $15/month.',
+              effect: { stability: -25, internalStrength: -15, microRelationship: +15, macroReady: 0 },
+              explanation: 'Customers stay happy, but this triggers a toxic drain on internal cash assets.'
+            },
+            {
+              text: 'Unveil an exclusive "VIP Concierge Tier" at $65/month with customized support.',
+              effect: { stability: +15, internalStrength: +20, microRelationship: +5, macroReady: +5 },
+              explanation: 'This shifts focus from raw price to quality service, solidifying premium customer segments.'
+            },
+            {
+              text: 'File an antitrust predatory pricing complaint, keeping pricing flat.',
+              effect: { stability: 0, internalStrength: -5, microRelationship: -10, macroReady: +10 },
+              explanation: 'While legally strategic, courts take years. Meanwhile, unchecked competitor pricing drains your base.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'suppliers',
+        name: 'Suppliers',
+        type: 'micro',
+        shortDesc: 'Providers of raw materials, components, software, and wholesale inventories.',
+        fullDesc: 'Suppliers represent the upstream input factors. Monopolistic suppliers with high switching costs can squeeze your margins.',
+        keyPoints: [
+          'Single-sourcing critical components exposes businesses to absolute shutdown risk.',
+          'Just-In-Time (JIT) systems are hyper-sensitive to geopolitical trade disruptions.'
+        ],
+        realWorldExample: {
+          company: 'Boeing Co.',
+          description: 'Boeing’s reliance on extremely fragmented global suppliers for 787 components caused years of assembly delays and billions in overruns.'
+        },
+        scenario: {
+          id: 'supplier_crisis',
+          title: 'Supply Chain Blockade',
+          situation: 'A sudden territorial maritime dispute blocks shipping lanes, cutting off your primary battery supplier. Reserves last 4 weeks.',
+          choices: [
+            {
+              text: 'Source standard replacement batteries domestically at a 40% markup.',
+              effect: { stability: +15, internalStrength: -10, microRelationship: +10, macroReady: 0 },
+              explanation: 'Secures continuous customer deliveries, keeping the lights on, but degrades internal earnings.'
+            },
+            {
+              text: 'Acquire output rights from an emerging dry-cell startup via equity partnerships.',
+              effect: { stability: -5, internalStrength: +10, microRelationship: +20, macroReady: +25 },
+              explanation: 'Brilliant forward-thinking strategy that establishes resource security and technological edge, with moderate near-term risk.'
+            },
+            {
+              text: 'Halt production and lay off production assembly crews until borders open.',
+              effect: { stability: -30, internalStrength: -25, microRelationship: -20, macroReady: -10 },
+              explanation: 'This triggers a collapse in team strength, breaks customer relations, and surrenders market standing completely.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'intermediaries',
+        name: 'Intermediaries & Public',
+        type: 'micro',
+        shortDesc: 'Distributors, wholesalers, advertising agencies, and community opinions.',
+        fullDesc: 'Intermediaries handle delivery and amplification, while the general "Public" directly influences market reputation and social standing.',
+        keyPoints: [
+          'Distributors like Amazon or Walmart hold enormous gateway power over retailers.',
+          'Public relations (PR) strategies insulate brand values when accidents occur.'
+        ],
+        realWorldExample: {
+          company: 'Epic Games vs. Apple',
+          description: 'Epic Games challenged Apple’s 30% App Store cut (intermediary power) to defend SaaS revenues.'
+        },
+        scenario: {
+          id: 'distributor_demand',
+          title: 'The Wholesale Rack Squeeze',
+          situation: 'The nation’s largest hypermarket chain (40% of your retail sales) demands a new "listing fee" of $200,000 per store to keep premium shelf space.',
+          choices: [
+            {
+              text: 'Pay the listing fee, diverting capital from next year’s R&D.',
+              effect: { stability: +10, internalStrength: -15, microRelationship: +10, macroReady: -5 },
+              explanation: 'Retains high-volume shelf space and short-term revenues, but drains internal innovation investments.'
+            },
+            {
+              text: 'Reject the fee and pivot budgets directly into a Direct-to-Consumer storefront.',
+              effect: { stability: -15, internalStrength: +15, microRelationship: +25, macroReady: +20 },
+              explanation: 'This triggers short-term revenue friction, but builds massive direct customer ownership and strength.'
+            },
+            {
+              text: 'Accept lower-tier, bottom-shelf positioning to avoid paying listing costs.',
+              effect: { stability: -10, internalStrength: 0, microRelationship: -15, macroReady: 0 },
+              explanation: 'Bottom-shelf placement drastically reduces retail product velocity and sales.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'political',
+        name: 'Political Factors',
+        type: 'macro',
+        shortDesc: 'Government policies, tax frameworks, political stability, tariffs, and trade regulations.',
+        fullDesc: 'Political forces encapsulate state and international interactions that affect business operation guidelines.',
+        keyPoints: [
+          'Tax policies modify post-profit margins and affect capital investment locations.',
+          'Political stability controls safe investment zones for multinational corporations.'
+        ],
+        realWorldExample: {
+          company: 'Huawei Technologies',
+          description: 'Geopolitical and safety friction led the US and European governments to ban Huawei networking equipment, instantly locking them out of Western 5G rollouts.'
+        },
+        scenario: {
+          id: 'tariff_shock',
+          title: 'Import Tariff Shock',
+          situation: 'An unexpected trade war erupts, with your nation imposing a sharp 35% tariff on import raw metals. Fabrication costs soar next quarter.',
+          choices: [
+            {
+              text: 'Relocate your principal manufacturing facility to a friendly trade-treaty island.',
+              effect: { stability: -15, internalStrength: +10, microRelationship: +5, macroReady: +25 },
+              explanation: 'A complex, capital-intensive macro shift. It secures your trade pipeline long-term, despite transition chaos.'
+            },
+            {
+              text: 'Absorb the cost increase internally, accepting lower profitability metrics.',
+              effect: { stability: +5, internalStrength: -20, microRelationship: +5, macroReady: -10 },
+              explanation: 'Preserves supply contracts and pricing, but severely drains internal cash assets and expansion budgets.'
+            },
+            {
+              text: 'Substitute structural metal parts with cheaper local plastic composites.',
+              effect: { stability: -10, internalStrength: -5, microRelationship: -25, macroReady: -5 },
+              explanation: 'Compromises structural quality, drawing instant criticism from customers and degrading competitive standing.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'economic',
+        name: 'Economic Factors',
+        type: 'macro',
+        shortDesc: 'Inflation rates, central bank interest rates, currency valuation, and economic stages.',
+        fullDesc: 'Economic factors define the general monetary metrics of society. Interest rates, inflation, and currency fluctuations alter planning metrics.',
+        keyPoints: [
+          'Inflation erodes consumer purchasing power, causing a shift toward discount lines.',
+          'High interest rates lower capital expenditure because fundraising becomes expensive.'
+        ],
+        realWorldExample: {
+          company: 'The 2008 Financial Crisis',
+          description: 'Luxury automakers faced a collapse in sales, whereas discount dollar-stores recorded record-breaking growth streams.'
+        },
+        scenario: {
+          id: 'inflation_squeeze',
+          title: 'Hyper-Inflation Squeeze',
+          situation: 'Widespread macroeconomic inflation increases wholesale costs by 25%. Concurrently, interest rates double your short-term debt.',
+          choices: [
+            {
+              text: 'Leverage strict cost-cutting and renegotiate corporate debt terms.',
+              effect: { stability: +20, internalStrength: +10, microRelationship: -5, macroReady: +15 },
+              explanation: 'This establishes excellent resilience and structural hygiene, helping the business survive interest pressures.'
+            },
+            {
+              text: 'Raise consumer prices by a matching 25% immediately.',
+              effect: { stability: -5, internalStrength: +10, microRelationship: -25, macroReady: 0 },
+              explanation: 'Protects earnings charts, but risks massive customer churn, as their own household budgets are feeling inflationary pinches.'
+            },
+            {
+              text: 'Secure a massive high-interest line of credit to maintain rapid growth.',
+              effect: { stability: -30, internalStrength: -15, microRelationship: +5, macroReady: -20 },
+              explanation: 'Extremely high debt during inflationary periods often triggers corporate insolvency.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'social',
+        name: 'Social Factors',
+        type: 'macro',
+        shortDesc: 'Demographics, wellness trends, lifestyle changes, and shifting ethical cultural opinions.',
+        fullDesc: 'Social forces capture the beliefs, cultural standards, and values of society. These trends define what people buy and why.',
+        keyPoints: [
+          'Generational changes (Gen Z/Boomers) alter core media consumption profiles.',
+          'Shifts towards values-driven commerce challenge pure-profit marketing models.'
+        ],
+        realWorldExample: {
+          company: 'The Plant-Based Surge',
+          description: 'Surging societal focus on personal wellness and climate-impact led to the massive commercial scaling of Beyond Meat and Oatly.'
+        },
+        scenario: {
+          id: 'demographic_pivot',
+          title: 'The Youth Segment Shift',
+          situation: 'Your family board game is experiencing declining sales because younger consumers spend leisure hours in metaverse sandboxes.',
+          choices: [
+            {
+              text: 'License your IP to popular video-game platforms to construct virtual sandbox modules.',
+              effect: { stability: +10, internalStrength: +10, microRelationship: +15, macroReady: +25 },
+              explanation: 'Terrific adaptation. By accepting digital lifestyle shifts, you bring classic IP to new digital-native generations.'
+            },
+            {
+              text: 'Double down on physical channels with nostalgic packaging for older segments.',
+              effect: { stability: +15, internalStrength: +5, microRelationship: 0, macroReady: -10 },
+              explanation: 'Stabilizes sales inside older segments, but fails to address the underlying societal age trend.'
+            },
+            {
+              text: 'Launch an ad campaign arguing that "Screen Time is Bad for Your Kids."',
+              effect: { stability: -15, internalStrength: -5, microRelationship: -15, macroReady: -5 },
+              explanation: 'Lecturing customers rarely changes organic cultural lifestyles. It often alienates digital-native families.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'technological',
+        name: 'Technological Factors',
+        type: 'macro',
+        shortDesc: 'Scientific innovations, digital automation, AI developments, and software environments.',
+        fullDesc: 'Technological forces represent the fastest disruptor in modern ecosystems, defining cloud infrastructure, speed, and platform changes.',
+        keyPoints: [
+          'Radically lowers transaction costs and operational entry barriers for competitors.',
+          'Requires constant capital investment to prevent technology stack obsolescence.'
+        ],
+        realWorldExample: {
+          company: 'Eastman Kodak',
+          description: 'Kodak actually invented the core digital camera technology in-house, but suppressed it to protect analog film, leading to obsolescence.'
+        },
+        scenario: {
+          id: 'ai_disruption',
+          title: 'The AI Work Engine',
+          situation: 'Generative AI tools are suddenly able to summary financial portfolios in 10 seconds—projects that traditionally take junior analysts 3 days to complete.',
+          choices: [
+            {
+              text: 'Integrate the AI toolkit directly into analyst workflows.',
+              effect: { stability: +15, internalStrength: +20, microRelationship: +25, macroReady: +25 },
+              explanation: 'Brilliant move! You leverage technological exponential speeds to scale output, enhance client relations, and train senior analysts.'
+            },
+            {
+              text: 'Ban all use of generative AI tools to ensure human-only quality.',
+              effect: { stability: +5, internalStrength: +5, microRelationship: -20, macroReady: -25 },
+              explanation: 'While quality is safe, competitors using AI will run circles around you on pricing and speed.'
+            },
+            {
+              text: 'Fire 70% of your consulting staff immediately to maximize instant margins.',
+              effect: { stability: -25, internalStrength: -30, microRelationship: -5, macroReady: +10 },
+              explanation: 'Triggers absolute panic, destroys institutional knowledge, and leaves you with an automated output lacking oversight.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'environmental',
+        name: 'Environmental Factors',
+        type: 'macro',
+        shortDesc: 'Climate change, eco-responsibility, carbon taxing, natural resources, and green power.',
+        fullDesc: 'Environmental forces demand that companies evaluate how their processes interact with the biosphere and ecosystems.',
+        keyPoints: [
+          'Raw material availability is affected by environmental shifts and climate crises.',
+          'High eco-citizenship positions brands favorably ahead of consumer purchase filters.'
+        ],
+        realWorldExample: {
+          company: 'Patagonia',
+          description: 'Patagonia designed their corporate philosophy around ecological conservation. By telling customers "Don\'t Buy This Jacket" unless needed, they forged a loyal community.'
+        },
+        scenario: {
+          id: 'circular_economy',
+          title: 'The Circular Packaging Transition',
+          situation: 'A looming national climate mandate requires all consumer-goods organizations to migrate away from single-use plastics by 2028.',
+          choices: [
+            {
+              text: 'Redesign packaging lines around natural bio-degradable mycelium casing.',
+              effect: { stability: +5, internalStrength: +15, microRelationship: +20, macroReady: +25 },
+              explanation: 'A masterpiece of ecological leadership. You beat the draft timelines, earning massive support.'
+            },
+            {
+              text: 'Lobby state regulatory units for a five-year extension.',
+              effect: { stability: +10, internalStrength: -5, microRelationship: -10, macroReady: -15 },
+              explanation: 'You delay spend, but lag behind organic societal eco-trends, inviting brand boycott risks.'
+            },
+            {
+              text: 'Apply a "Greener Choice" sticker on current plastic bins, planting a tree for item thresholds.',
+              effect: { stability: -15, internalStrength: -10, microRelationship: -15, macroReady: -10 },
+              explanation: 'This is greenwashing. Evolving customers spot fake ecology quickly, triggering brand damage.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'legal',
+        name: 'Legal Factors',
+        type: 'macro',
+        shortDesc: 'Consumer protection laws, antitrust limits, worker safety codes, and intellectual property.',
+        fullDesc: 'Legal factors encompass the official state laws, compliance structures, data protection standards, and corporate guidelines.',
+        keyPoints: [
+          'Compliance failure triggers extreme financial penalties and corporate exposure.',
+          'Data privacy standards restrict how consumer tracking and ad-targeting occur.'
+        ],
+        realWorldExample: {
+          company: 'Google / Alphabet Inc.',
+          description: 'Google is continuously audited under EU Antitrust regulatory bodies and GDPR data privacy frameworks, receiving major penalties.'
+        },
+        scenario: {
+          id: 'data_privacy',
+          title: 'The Privacy Crackdown',
+          situation: 'A comprehensive consumer data privacy act goes into formal effect next month. Your marketing software relies on public scraping.',
+          choices: [
+            {
+              text: 'Rebuild analytics to use strictly zero-party, opt-in interactive quizzes.',
+              effect: { stability: +15, internalStrength: +10, microRelationship: +20, macroReady: +25 },
+              explanation: 'Highly strategic. Transitioning to explicit consumer trust models insulates you from legal risks.'
+            },
+            {
+              text: 'Continue tracking, moving database servers offshore to bypass local agents.',
+              effect: { stability: -25, internalStrength: -15, microRelationship: -15, macroReady: -20 },
+              explanation: 'Directly violates consumer privacy laws, risking massive fines and brand degradation.'
+            },
+            {
+              text: 'Cut your tracking scale by 50% to stay under legal "radar levels."',
+              effect: { stability: -10, internalStrength: -5, microRelationship: -5, macroReady: -5 },
+              explanation: 'This is a high-risk gamble. Modern compliance systems spot unlicensed scraping easily, regardless of scale.'
+            }
+          ]
+        }
+      }
+    ];
+
+    // --- INTEGRATED THREEJS VIEWPORT CANVAS (WITH SUBTITLES) ---
+    function ThreeCanvas({ selectedFactorId, onSelectFactor, businessHealth }) {
+      const containerRef = useRef(null);
+      const [hoveredNodeName, setHoveredNodeName] = useState(null);
+      const [labels, setLabels] = useState([]);
+
+      const selectedFactorIdRef = useRef(selectedFactorId);
+      useEffect(() => { selectedFactorIdRef.current = selectedFactorId; }, [selectedFactorId]);
+
+      const businessHealthRef = useRef(businessHealth);
+      useEffect(() => { businessHealthRef.current = businessHealth; }, [businessHealth]);
+
+      const nodePositionsRef = useRef({});
+
+      useEffect(() => {
+        if (!containerRef.current) return;
+        const container = containerRef.current;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#0b0f19');
+        scene.fog = new THREE.FogExp2('#0b0f19', 0.03);
+
+        const width = container.clientWidth;
+        const height = container.clientHeight || 500;
+
+        const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+        camera.position.set(0, 8, 16);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(width, height);
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight('#1d2433', 1.8);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight('#38bdf8', 3, 20);
+        scene.add(pointLight);
+
+        const directionalLight1 = new THREE.DirectionalLight('#ffffff', 1.5);
+        directionalLight1.position.set(5, 10, 7);
+        scene.add(directionalLight1);
+
+        const directionalLight2 = new THREE.DirectionalLight('#1d4ed8', 1.0);
+        directionalLight2.position.set(-5, -5, -5);
+        scene.add(directionalLight2);
+
+        const nodesGroup = new THREE.Group();
+        scene.add(nodesGroup);
+
+        const colors = {
+          internal: '#38bdf8',
+          micro: '#34d399',
+          macro: '#f43f5e',
+          selected: '#fbbf24',
+        };
+
+        // Core Assembly
+        const coreGeometry = new THREE.IcosahedronGeometry(1.6, 2);
+        const coreMaterial = new THREE.MeshPhongMaterial({
+          color: '#38bdf8',
+          flatShading: true,
+          shininess: 80,
+          transparent: true,
+          opacity: 0.85,
+        });
+        const coreMesh = new THREE.Mesh(coreGeometry, coreMaterial);
+        scene.add(coreMesh);
+
+        const shellGeometry = new THREE.IcosahedronGeometry(1.72, 1);
+        const shellMaterial = new THREE.MeshBasicMaterial({
+          color: '#0ea5e9',
+          wireframe: true,
+          transparent: true,
+          opacity: 0.15,
+        });
+        const shellMesh = new THREE.Mesh(shellGeometry, shellMaterial);
+        scene.add(shellMesh);
+
+        const gridHelper = new THREE.GridHelper(24, 24, '#1e293b', '#0f172a');
+        gridHelper.position.y = -2.5;
+        scene.add(gridHelper);
+
+        const nodeMeshes = [];
+        const internalRadius = 2.8;
+        const microRadius = 5.3;
+        const macroRadius = 8.2;
+
+        ENVIRONMENT_FACTORS.forEach((factor, idx) => {
+          let radius = 0;
+          let meshColor = colors.internal;
+          let geometry;
+
+          if (factor.type === 'internal') {
+            radius = internalRadius;
+            meshColor = colors.internal;
+            geometry = new THREE.SphereGeometry(0.24, 16, 16);
+          } else if (factor.type === 'micro') {
+            radius = microRadius;
+            meshColor = colors.micro;
+            geometry = new THREE.OctahedronGeometry(0.3, 0);
+          } else {
+            radius = macroRadius;
+            meshColor = colors.macro;
+            geometry = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+          }
+
+          const material = new THREE.MeshPhongMaterial({
+            color: meshColor,
+            flatShading: true,
+            shininess: 100,
+          });
+
+          const mesh = new THREE.Mesh(geometry, material);
+          const angleOffset = (idx * Math.PI * 2) / 6;
+          const inclinationX = factor.type === 'macro' ? (idx % 3 - 1) * 0.25 : 0;
+          const inclinationZ = factor.type === 'macro' ? ((idx + 1) % 3 - 1) * 0.15 : 0;
+
+          mesh.userData = {
+            id: factor.id,
+            type: factor.type,
+            initialAngle: angleOffset,
+            speed: factor.type === 'internal' ? 0.35 : factor.type === 'micro' ? 0.18 : 0.08,
+            radius,
+            inclinationX,
+            inclinationZ,
+          };
+
+          nodesGroup.add(mesh);
+          nodeMeshes.push(mesh);
+        });
+
+        // Particle space setup
+        const particleCount = 200;
+        const particleGeometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const particleSpeeds = new Float32Array(particleCount);
+        const particleRadii = new Float32Array(particleCount);
+        const particleAngles = new Float32Array(particleCount);
+        const particleInclinations = new Float32Array(particleCount);
+
+        for (let i = 0; i < particleCount; i++) {
+          particleRadii[i] = THREE.MathUtils.randFloat(1.8, 11);
+          particleAngles[i] = THREE.MathUtils.randFloat(0, Math.PI * 2);
+          particleSpeeds[i] = THREE.MathUtils.randFloat(0.05, 0.25) * (1.5 / particleRadii[i]);
+          particleInclinations[i] = THREE.MathUtils.randFloat(-0.3, 0.3);
+
+          positions[i * 3] = Math.cos(particleAngles[i]) * particleRadii[i];
+          positions[i * 3 + 1] = Math.sin(particleAngles[i] * particleInclinations[i]) * 0.5;
+          positions[i * 3 + 2] = Math.sin(particleAngles[i]) * particleRadii[i];
+        }
+
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const particleMaterial = new THREE.PointsMaterial({
+          color: '#e2e8f0',
+          size: 0.06,
+          transparent: true,
+          opacity: 0.6,
+          blending: THREE.AdditiveBlending,
+        });
+        const particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(particleSystem);
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let theta = Math.PI * 0.25;
+        let phi = Math.PI * 0.15;
+        let cameraDistance = 15;
+        let targetCameraDistance = 15;
+
+        const currentLookAt = new THREE.Vector3(0, 0, 0);
+        const targetLookAt = new THREE.Vector3(0, 0, 0);
+
+        const handlePointerDown = (e) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          isDragging = true;
+          previousMousePosition = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        };
+
+        const handlePointerMove = (e) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const currentX = e.clientX - rect.left;
+          const currentY = e.clientY - rect.top;
+
+          mouse.x = (currentX / rect.width) * 2 - 1;
+          mouse.y = -(currentY / rect.height) * 2 + 1;
+
+          if (isDragging) {
+            const deltaX = currentX - previousMousePosition.x;
+            const deltaY = currentY - previousMousePosition.y;
+
+            theta -= deltaX * 0.007;
+            phi = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, phi + deltaY * 0.007));
+            previousMousePosition = { x: currentX, y: currentY };
+          }
+        };
+
+        const handlePointerUp = () => { isDragging = false; };
+        const handleWheel = (e) => {
+          e.preventDefault();
+          targetCameraDistance = Math.max(5, Math.min(25, targetCameraDistance + e.deltaY * 0.01));
+        };
+
+        const handlePointerClick = () => {
+          if (isDragging) return;
+          raycaster.setFromCamera(mouse, camera);
+          const intersects = raycaster.intersectObjects(nodeMeshes);
+
+          if (intersects.length > 0) {
+            const clickedMesh = intersects[0].object;
+            onSelectFactor(clickedMesh.userData.id);
+          }
+        };
+
+        renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+        renderer.domElement.addEventListener('pointermove', handlePointerMove);
+        renderer.domElement.addEventListener('pointerup', handlePointerUp);
+        renderer.domElement.addEventListener('wheel', handleWheel, { passive: false });
+        renderer.domElement.addEventListener('click', handlePointerClick);
+
+        const clock = new THREE.Clock();
+        let frameId;
+
+        const animateLoop = () => {
+          const delta = clock.getDelta();
+          const elapsedTime = clock.getElapsedTime();
+
+          const currentHealth = businessHealthRef.current;
+          const targetPulseSpeed = 1.0 + (100 - currentHealth) * 0.08;
+          const pulseMultiplier = 1.0 + Math.sin(elapsedTime * Math.PI * targetPulseSpeed) * 0.03;
+
+          let coreColor = '#38bdf8';
+          if (currentHealth < 40) coreColor = '#ef4444';
+          else if (currentHealth < 75) coreColor = '#f59e0b';
+
+          coreMaterial.color.lerp(new THREE.Color(coreColor), 0.08);
+
+          if (currentHealth < 50) {
+            const jitter = (100 - currentHealth) * 0.0006;
+            coreMesh.position.set(
+              THREE.MathUtils.randFloat(-jitter, jitter),
+              THREE.MathUtils.randFloat(-jitter, jitter),
+              THREE.MathUtils.randFloat(-jitter, jitter)
+            );
+          } else {
+            coreMesh.position.set(0, 0, 0);
+          }
+
+          coreMesh.scale.set(pulseMultiplier, pulseMultiplier, pulseMultiplier);
+          coreMesh.rotation.y += delta * 0.2;
+          coreMesh.rotation.x += delta * 0.1;
+
+          shellMesh.scale.set(pulseMultiplier * 1.05, pulseMultiplier * 1.05, pulseMultiplier * 1.05);
+          shellMesh.rotation.y -= delta * 0.1;
+
+          // Orbit motion updates
+          nodeMeshes.forEach((mesh) => {
+            const id = mesh.userData.id;
+            const r = mesh.userData.radius;
+            const speed = mesh.userData.speed;
+            const angle = mesh.userData.initialAngle + elapsedTime * speed;
+            const incX = mesh.userData.inclinationX;
+            const incZ = mesh.userData.inclinationZ;
+
+            const pos = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+            pos.applyAxisAngle(new THREE.Vector3(1, 0, 0), incX);
+            pos.applyAxisAngle(new THREE.Vector3(0, 0, 1), incZ);
+
+            mesh.position.copy(pos);
+            nodePositionsRef.current[id] = mesh.position.clone();
+
+            if (selectedFactorIdRef.current === id) {
+              const pulse = 1.35 + Math.sin(elapsedTime * 6) * 0.15;
+              mesh.scale.set(pulse, pulse, pulse);
+              mesh.material.color.set(colors.selected);
+            } else {
+              mesh.scale.set(1.0, 1.0, 1.0);
+              let defaultC = colors.internal;
+              if (mesh.userData.type === 'micro') defaultC = colors.micro;
+              else if (mesh.userData.type === 'macro') defaultC = colors.macro;
+              mesh.material.color.lerp(new THREE.Color(defaultC), 0.1);
+            }
+          });
+
+          // flow particles
+          const pPositions = particleGeometry.attributes.position.array;
+          for (let i = 0; i < particleCount; i++) {
+            particleAngles[i] += particleSpeeds[i] * delta * 2;
+            const pr = particleRadii[i];
+            pPositions[i * 3] = Math.cos(particleAngles[i]) * pr;
+            pPositions[i * 3 + 1] = Math.sin(particleAngles[i] * particleInclinations[i]) * (pr * 0.18);
+            pPositions[i * 3 + 2] = Math.sin(particleAngles[i]) * pr;
+          }
+          particleGeometry.attributes.position.needsUpdate = true;
+
+          // Hover detection
+          raycaster.setFromCamera(mouse, camera);
+          const intersects = raycaster.intersectObjects(nodeMeshes);
+          if (intersects.length > 0) {
+            const hovered = intersects[0].object;
+            const factor = ENVIRONMENT_FACTORS.find(f => f.id === hovered.userData.id);
+            if (factor) {
+              setHoveredNodeName(`${factor.name} (${factor.type.toUpperCase()})`);
+              document.body.style.cursor = 'pointer';
+            }
+          } else {
+            setHoveredNodeName(null);
+            document.body.style.cursor = 'default';
+          }
+
+          // Camera glide interpolation
+          const activeId = selectedFactorIdRef.current;
+          if (activeId && nodePositionsRef.current[activeId]) {
+            targetLookAt.copy(nodePositionsRef.current[activeId]);
+            targetCameraDistance = 4.0;
+            targetLookAt.y += 0.2;
+          } else {
+            targetLookAt.set(0, 0, 0);
+          }
+
+          currentLookAt.lerp(targetLookAt, 0.06);
+          cameraDistance = THREE.MathUtils.lerp(cameraDistance, targetCameraDistance, 0.06);
+
+          const cx = currentLookAt.x + cameraDistance * Math.sin(theta) * Math.cos(phi);
+          const cy = currentLookAt.y + cameraDistance * Math.sin(phi);
+          const cz = currentLookAt.z + cameraDistance * Math.cos(theta) * Math.cos(phi);
+
+          camera.position.set(cx, cy, cz);
+          camera.lookAt(currentLookAt);
+
+          // SUBTITLE SYSTEM CALCULATION (Projecting 3D Pos structure on 2D DOM screen layout)
+          const tempV = new THREE.Vector3();
+          const calculatedLabels = ENVIRONMENT_FACTORS.map((f) => {
+            if (nodePositionsRef.current[f.id]) {
+              tempV.copy(nodePositionsRef.current[f.id]);
+              tempV.project(camera);
+
+              if (tempV.z <= 1) {
+                const x = (tempV.x * 0.5 + 0.5) * width;
+                const y = (-(tempV.y * 0.5) + 0.5) * height;
+                return { id: f.id, name: f.name, type: f.type, x, y, visible: true };
+              }
+            }
+            return { id: f.id, name: f.name, type: f.type, x: 0, y: 0, visible: false };
+          });
+          setLabels(calculatedLabels);
+
+          renderer.render(scene, camera);
+          frameId = requestAnimationFrame(animateLoop);
+        };
+
+        animateLoop();
+
+        const handleResize = () => {
+          const w = container.clientWidth;
+          const h = container.clientHeight || 500;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        };
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+          cancelAnimationFrame(frameId);
+          window.removeEventListener('resize', handleResize);
+          renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
+          renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+          renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+          renderer.domElement.removeEventListener('wheel', handleWheel);
+          renderer.domElement.removeEventListener('click', handlePointerClick);
+          if (container.contains(renderer.domElement)) container.removeChild(renderer.domElement);
+          coreGeometry.dispose();
+          coreMaterial.dispose();
+          shellGeometry.dispose();
+          shellMaterial.dispose();
+          particleGeometry.dispose();
+          particleMaterial.dispose();
+          renderer.dispose();
+        };
+      }, [onSelectFactor]);
+
+      return (
+        <div className="relative w-full h-full min-h-[460px] flex-grow flex flex-col bg-[#0b0f19] rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+          <div ref={containerRef} className="w-full h-full flex-grow relative cursor-grab active:cursor-grabbing"></div>
+
+          {/* Real-time projected 3D Space subtitles onto HTML screen space */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+            {labels.map((l) => {
+              if (!l.visible) return null;
+              const isSelected = selectedFactorId === l.id;
+              let badgeStyle = "border-sky-500/30 text-sky-300";
+              if (l.type === 'micro') badgeStyle = "border-emerald-500/30 text-emerald-300";
+              else if (l.type === 'macro') badgeStyle = "border-rose-500/30 text-rose-300";
+
+              if (isSelected) {
+                badgeStyle = "border-amber-400 text-amber-200 bg-amber-500/10 scale-110 z-50 shadow-[0_0_12px_rgba(245,158,11,0.2)]";
+              }
+
+              return (
+                <div
+                  key={l.id}
+                  className={`absolute px-2 py-0.5 rounded-md bg-slate-950/80 border text-[9px] font-mono tracking-tight whitespace-nowrap transition-all duration-200 ${badgeStyle}`}
+                  style={{
+                    left: `${l.x}px`,
+                    top: `${l.y}px`,
+                    transform: 'translate(-50%, -100%) translateY(-10px)',
+                  }}
+                >
+                  {l.name}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Visual Overlays */}
+          <div className="absolute top-4 left-4 right-4 pointer-events-none flex justify-between items-start">
+            <div className="bg-slate-900/95 backdrop-blur-md px-3 py-2 border border-slate-800/80 rounded-xl text-slate-100 flex flex-col max-w-[260px] pointer-events-auto shadow-lg">
+              <span className="text-[10px] font-mono tracking-widest text-[#38bdf8] uppercase">Interactive Engine</span>
+              <h1 className="text-sm font-semibold tracking-tight text-slate-100">Enterprise Cosmos</h1>
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                Drag to orbit. Scroll link to zoom. Click orbital satellites to study factors.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2 pointer-events-auto">
+              {selectedFactorId && (
+                <button
+                  onClick={() => onSelectFactor(null)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-xs text-white rounded-lg border border-slate-700 shadow-md transition-all cursor-pointer pointer-events-auto"
+                >
+                  <i data-lucide="refresh-cw" class="w-3 h-3 text-[#38bdf8]"></i>
+                  Reset Wide View
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Legend Bar */}
+          <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-x-4 gap-y-1.5 p-2.5 bg-slate-950/80 backdrop-blur-md rounded-xl border border-slate-800/85 pointer-events-none text-[11px] text-slate-300 items-center justify-center font-mono">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]"></span>
+              <span>Internal Environment</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rotate-45 bg-[#34d399]"></span>
+              <span>Micro Operators</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 bg-[#f43f5e]"></span>
+              <span>Macro forces (PESTEL)</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- SIDEBAR LESSONS HANDBOOK ---
+    function Sidebar({ selectedFactor, onSelectFactor, businessState, onResolveScenario, onResetScenario }) {
+      const getEnvBadge = (type) => {
+        if (type === 'internal') return <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[#0284c7]/20 text-[#38bdf8] border border-[#38bdf8]/10">Internal</span>;
+        if (type === 'micro') return <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[#059669]/20 text-[#34d399] border border-[#34d399]/10">Micro / Task</span>;
+        return <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[#dc2626]/20 text-[#f43f5e] border border-[#f43f5e]/10">Macro (PESTEL)</span>;
+      };
+
+      return (
+        <div className="w-full lg:w-[460px] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl h-full overflow-hidden shadow-2xl shrink-0">
+          <div className="p-5 border-b border-slate-800 bg-slate-950 flex justify-between items-center">
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-white flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]"></span>
+                Study Directory
+              </h2>
+              <p className="text-[11px] text-slate-400 font-mono mt-0.5">Click nodes in 3D to learn details</p>
+            </div>
+            {selectedFactor && (
+              <button
+                onClick={() => onSelectFactor(null)}
+                className="text-[11px] font-mono font-semibold px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg cursor-pointer border border-slate-700"
+              >
+                ← View All
+              </button>
+            )}
+          </div>
+
+          <div className="flex-grow overflow-y-auto p-5 space-y-5 custom-scrollbar">
+            {selectedFactor ? (
+              <div className="space-y-5">
+                <div className="flex items-start gap-3.5">
+                  <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-amber-400">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    {getEnvBadge(selectedFactor.type)}
+                    <h3 className="text-lg font-bold text-slate-100 tracking-tight mt-1">{selectedFactor.name}</h3>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800/85 text-xs text-slate-300 space-y-2">
+                  <p className="font-medium text-slate-100 italic">"{selectedFactor.shortDesc}"</p>
+                  <p>{selectedFactor.fullDesc}</p>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#38bdf8] font-mono flex items-center gap-1.5">
+                    <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                    Key Syllabus Learnings
+                  </h4>
+                  <div className="space-y-2">
+                    {selectedFactor.keyPoints.map((pt, i) => (
+                      <div key={i} className="flex gap-2 p-2.5 bg-slate-950/40 border border-slate-800/50 rounded-lg text-xs text-slate-300 items-start">
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                        <span>{pt}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 bg-gradient-to-br from-indigo-950/20 to-slate-955 border border-slate-800 rounded-xl relative overflow-hidden">
+                  <span className="text-[10px] uppercase font-mono tracking-widest text-indigo-400 font-bold block">Case Analysis</span>
+                  <h4 className="text-xs font-bold text-slate-100 mt-1 flex items-center gap-1.5">
+                    <i data-lucide="building" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    {selectedFactor.realWorldExample.company}
+                  </h4>
+                  <p className="text-slate-300 text-[11px] mt-1.5 leading-relaxed">
+                    {selectedFactor.realWorldExample.description}
+                  </p>
+                </div>
+
+                {/* Scenario Tester */}
+                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 border-t-amber-500/50 space-y-3 shadow-lg">
+                  <span className="text-[10px] font-mono tracking-widest text-amber-400 uppercase font-bold block">Strategic Decision Sandbox</span>
+                  <h4 className="text-xs font-bold text-slate-100 leading-tight">{selectedFactor.scenario.title}</h4>
+                  <p className="text-slate-300 text-[11px] leading-relaxed italic bg-slate-900/60 p-3 rounded-lg border border-slate-800/50">
+                    "{selectedFactor.scenario.situation}"
+                  </p>
+
+                  {businessState.solvedScenarios[selectedFactor.id] !== undefined ? (
+                    <div className="space-y-3">
+                      <div className="p-3 bg-emerald-950/15 border border-emerald-800/50 rounded-xl space-y-2">
+                        <span className="text-emerald-400 text-xs font-semibold flex items-center gap-1"><i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>Action Choice Logged</span>
+                        <p className="text-xs text-slate-200">"{selectedFactor.scenario.choices[businessState.solvedScenarios[selectedFactor.id]].text}"</p>
+                        <p className="text-[11px] text-slate-400 mt-1 border-t border-slate-800 pt-2">{selectedFactor.scenario.choices[businessState.solvedScenarios[selectedFactor.id]].explanation}</p>
+                      </div>
+                      <button
+                        onClick={() => onResetScenario(selectedFactor.id)}
+                        className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-xs text-white rounded-lg font-mono flex items-center justify-center gap-2"
+                      >
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        Reset Scenario
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {selectedFactor.scenario.choices.map((choice, cidx) => (
+                        <button
+                          key={cidx}
+                          onClick={() => onResolveScenario(selectedFactor.id, cidx)}
+                          className="w-full text-left p-3 rounded-lg border border-slate-800 hover:border-amber-500/50 bg-slate-900/40 hover:bg-slate-900 text-slate-250 text-xs flex items-start gap-2.5 group cursor-pointer"
+                        >
+                          <span className="w-5 h-5 rounded-full bg-slate-800 group-hover:bg-amber-500/20 text-slate-400 group-hover:text-amber-400 flex items-center justify-center font-mono font-bold text-[10px] shrink-0 border border-slate-700">
+                            {String.fromCharCode(65 + cidx)}
+                          </span>
+                          <span>{choice.text}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 bg-gradient-to-b from-slate-800/80 to-slate-900 rounded-xl border border-slate-800 space-y-3">
+                  <h3 className="font-bold text-slate-100 text-sm flex items-center gap-2">
+                    <i data-lucide="compass" class="w-4 h-4 text-[#38bdf8]"></i>
+                    Operational System Paradigm
+                  </h3>
+                  <p className="text-slate-300 text-xs leading-relaxed">
+                    A company exists within an overarching matrix. Dynamic relationships must be adjusted to keep the vitality matrix balanced.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  <span className="text-[11px] font-mono text-slate-400 uppercase tracking-widest font-bold block">Internal Factors (Controllable)</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ENVIRONMENT_FACTORS.filter(f => f.type === 'internal').map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => onSelectFactor(f.id)}
+                        className="text-left p-2 bg-slate-950/80 border border-slate-800 rounded-lg text-xs hover:border-sky-400/45 transition-all text-slate-300 hover:text-white"
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <span className="text-[11px] font-mono text-slate-400 uppercase tracking-widest font-bold block">Micro Operators (Action Partners)</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ENVIRONMENT_FACTORS.filter(f => f.type === 'micro').map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => onSelectFactor(f.id)}
+                        className="text-left p-2 bg-slate-950/80 border border-slate-800 rounded-lg text-xs hover:border-emerald-400/45 transition-all text-slate-300 hover:text-white"
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <span className="text-[11px] font-mono text-slate-400 uppercase tracking-widest font-bold block">PESTEL Macro Vectors</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ENVIRONMENT_FACTORS.filter(f => f.type === 'macro').map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => onSelectFactor(f.id)}
+                        className="text-left p-2 bg-slate-950/80 border border-slate-800 rounded-lg text-xs hover:border-rose-400/45 transition-all text-slate-300 hover:text-white"
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 bg-slate-950 border-t border-slate-800 text-[10px] font-mono tracking-wider text-center text-slate-500">
+            Curriculum Ver 2.4 • Interactive 3D Canvas
+          </div>
+        </div>
+      );
+    }
+
+    // --- BOTTOM METRICS SCORECARD PANEL ---
+    function Dashboard({ businessState, onResetState }) {
+      const getHealthLabel = (val) => {
+        if (val >= 80) return { label: 'Optimal', col: 'text-emerald-400 bg-emerald-950/20 border-emerald-500/30' };
+        if (val >= 50) return { label: 'Vulnerable', col: 'text-amber-400 bg-amber-950/20 border-amber-500/30' };
+        return { label: 'Strategic Crises', col: 'text-rose-400 bg-rose-950/20 border-rose-500/30 animate-pulse' };
+      };
+
+      const { stability, internalStrength, microRelationship, macroReady, solvedScenarios } = businessState;
+      const progress = Math.round((Object.keys(solvedScenarios).length / 14) * 100);
+
+      return (
+        <div className="w-full bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+          <div className="flex flex-col gap-2 p-4 bg-slate-950 rounded-xl border border-slate-800">
+            <div className="flex justify-between items-center text-[10px] font-mono tracking-widest text-slate-400">
+              <span>ENTERPRISE STABILITY</span>
+              <span className={`px-1.5 py-0.5 rounded text-[9px] border ${getHealthLabel(stability).col}`}>{getHealthLabel(stability).label}</span>
+            </div>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-3xl font-extrabold text-white">{stability}%</span>
+              <span className="text-xs text-slate-500 font-mono">vitality index</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+              <div
+                className={`h-full transition-all duration-500 ${stability >= 80 ? 'bg-emerald-500' : stability >= 50 ? 'bg-amber-500' : 'bg-red-500'}`}
+                style={{ width: `${stability}%` }}
+              ></div>
+            </div>
+          </div>
+
+          <div className="md:col-span-2 grid grid-cols-3 gap-4">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/60 flex flex-col justify-between h-[84px]">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400 block">Internal Strength</span>
+              <span className="text-lg font-bold text-slate-100">{internalStrength}/100</span>
+              <div className="w-full h-1 bg-slate-800 rounded-full mt-1.5"><div className="h-full bg-[#38bdf8]" style={{ width: `${internalStrength}%` }}></div></div>
+            </div>
+
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/60 flex flex-col justify-between h-[84px]">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400 block">Micro Environment</span>
+              <span className="text-lg font-bold text-slate-100">{microRelationship}/100</span>
+              <div className="w-full h-1 bg-slate-800 rounded-full mt-1.5"><div className="h-full bg-[#34d399]" style={{ width: `${microRelationship}%` }}></div></div>
+            </div>
+
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/60 flex flex-col justify-between h-[84px]">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400 block">Macro Readiness</span>
+              <span className="text-lg font-bold text-slate-100">{macroReady}/100</span>
+              <div className="w-full h-1 bg-slate-800 rounded-full mt-1.5"><div className="h-full bg-[#f43f5e]" style={{ width: `${macroReady}%` }}></div></div>
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex flex-col justify-between h-[104px]">
+            <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 uppercase">
+              <span>Syllabus Cases Done</span>
+              <span className="text-slate-200">{Object.keys(solvedScenarios).length}/14</span>
+            </div>
+            <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1">
+              <div className="h-full bg-amber-400 transition-all duration-300" style={{ width: `${progress}%` }}></div>
+            </div>
+            <button
+              onClick={onResetState}
+              className="mt-2 py-1 bg-slate-900 border border-slate-800 hover:border-slate-700 text-[10px] font-mono text-slate-400 hover:text-white rounded transition-colors"
+            >
+              Reset Calculations
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // --- MAIN EXPORT WRAPPER ---
+    function App() {
+      const [selectedFactorId, setSelectedFactorId] = useState(null);
+      const [solvedScenarios, setSolvedScenarios] = useState({});
+
+      const selectedFactor = useMemo(() => {
+        if (!selectedFactorId) return null;
+        return ENVIRONMENT_FACTORS.find(f => f.id === selectedFactorId) || null;
+      }, [selectedFactorId]);
+
+      const businessState = useMemo(() => {
+        let stability = 75;
+        let internalStrength = 50;
+        let microRelationship = 50;
+        let macroReady = 50;
+
+        Object.entries(solvedScenarios).forEach(([id, choiceIdx]) => {
+          const factor = ENVIRONMENT_FACTORS.find(f => f.id === id);
+          if (factor) {
+            const effect = factor.scenario.choices[choiceIdx].effect;
+            stability += effect.stability;
+            internalStrength += effect.internalStrength;
+            microRelationship += effect.microRelationship;
+            macroReady += effect.macroReady;
+          }
+        });
+
+        return {
+          stability: Math.min(100, Math.max(10, stability)),
+          internalStrength: Math.min(100, Math.max(10, internalStrength)),
+          microRelationship: Math.min(100, Math.max(10, microRelationship)),
+          macroReady: Math.min(100, Math.max(10, macroReady)),
+          solvedScenarios,
+        };
+      }, [solvedScenarios]);
+
+      const handleResolveScenario = (id, idx) => {
+        setSolvedScenarios(prev => ({ ...prev, [id]: idx }));
+      };
+
+      const handleResetScenario = (id) => {
+        setSolvedScenarios(prev => {
+          const fresh = { ...prev };
+          delete fresh[id];
+          return fresh;
+        });
+      };
+
+      const handleResetState = () => {
+        if (confirm("Restart simulation? This wipes all logged outputs.")) {
+          setSolvedScenarios({});
+          setSelectedFactorId(null);
+        }
+      };
+
+      useEffect(() => {
+        // Hydrate lucide icons on render updates
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      });
+
+      return (
+        <div className="min-h-screen bg-[#060913] text-slate-100 flex flex-col p-4 md:p-6 lg:p-8 font-sans gap-6">
+          <header className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800/80 pb-5">
+            <div>
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="p-1 px-2 rounded bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-mono text-[9px] font-extrabold uppercase select-none tracking-widest">
+                  Academic Lab
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">Unit 1 • Business Environment</span>
+              </div>
+              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-display">
+                Business Environment Explorer
+              </h1>
+              <p className="text-xs text-slate-400 max-w-2xl mt-0.5">
+                Investigate how controllable internal resources, micro stakeholder structures, and uncontrollable macro forces (PESTEL) shape modern enterprises.
+              </p>
+            </div>
+          </header>
+
+          <main className="flex-grow w-full flex flex-col lg:flex-row gap-6 items-stretch">
+            <div className="flex-grow flex flex-col gap-4 min-h-[460px]">
+              <ThreeCanvas
+                selectedFactorId={selectedFactorId}
+                onSelectFactor={setSelectedFactorId}
+                businessHealth={businessState.stability}
+              />
+            </div>
+            <Sidebar
+              selectedFactor={selectedFactor}
+              onSelectFactor={setSelectedFactorId}
+              businessState={businessState}
+              onResolveScenario={handleResolveScenario}
+              onResetScenario={handleResetScenario}
+            />
+          </main>
+
+          <footer>
+            <Dashboard businessState={businessState} onResetState={handleResetState} />
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
